@@ -1,5 +1,12 @@
 # Projeto Memory Driven Development (MDD)
 
+## 📋 Checklist Vivo (Live Todo List) — prioridade de saída
+
+- Toda tarefa com 2+ passos mostra a checklist `- [ ]` antes da primeira edição e a re-exibe após cada etapa relevante com `[x]` e `⏳ [EM ANDAMENTO]`; nunca marque `[x]` no que não foi feito.
+- Formato e regras completas: output style `conn2flow-checklist` (`.claude/output-styles/`), ativado em `.claude/settings.json` e reforçado pelo hook `UserPromptSubmit`; fonte distribuída pelo `conn2flow-ai-workspace`.
+
+## Fonte normativa e leitura inicial
+
 - Trate `memory/README.md` e os sdd numerados como fonte normativa.
 - Antes de editar código ou sdd, leia `memory/README.md`, `memory/process/00-START-HERE.md`, `memory/process/01-WORKFLOW.md`, `memory/implementation/BATCH-INDEX.md`, o batch atual, `memory/validation/VALIDATION-CHECKLIST.md` e `memory/decisions/DECISION-LOG.md`.
 - Use `memory/human-requests/` apenas como intake humano não normativo. Se a demanda vier como caminho de arquivo Markdown ou como a própria pasta, leia esse material primeiro e depois classifique a demanda no artefato MDD correto.
