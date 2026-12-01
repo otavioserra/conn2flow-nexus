@@ -41,9 +41,9 @@ Classifique o diff antes de escolher a esteira. Em alterações mistas, qualquer
 
 | Categoria | Alteração | Validação e sincronização |
 | --- | --- | --- |
-| A — Backend | PHP, APIs, webhooks, migrations e regras de negócio sem mudanças de HTML, classes Tailwind, CSS ou fontes da compilação | Testes pertinentes; se precisar sincronizar o projeto local, use `./c2f project:deploy <id>` e para Core isolado use o pipeline do sistema. Para o sistema, `./c2f manager:update-all --skip-css`. |
+| A — Backend | PHP, APIs, webhooks, migrations e regras de negócio sem mudanças de HTML, classes Tailwind, CSS ou fontes da compilação | Testes pertinentes; se precisar sincronizar o projeto local, use `./c2f project:deploy <id>` e para Core isolado use o pipeline do sistema. Para o sistema, `./c2f manager:update-all --target=<projectID> --skip-css`. |
 | B — Documentação e testes | Skills, testes unitários e memória MDD | Apenas checks/testes locais (`composer test`, `npm test`, `pytest`, indexação conforme o artefato); proibido rodar deploy no Lab. |
-| C — Interface e CSS | Telas, templates HTML, componentes, classes Tailwind, CSS autoral, fontes ou configuração da compilação | Pipeline completo: `./c2f project:deploy <id>` ou `./c2f manager:update-all`, sem `--skip-css`. |
+| C — Interface e CSS | Telas, templates HTML, componentes, classes Tailwind, CSS autoral, fontes ou configuração da compilação | Pipeline completo: `./c2f project:deploy <id>` ou `./c2f manager:update-all --target=<projectID>`, sem `--skip-css`. |
 
 Proibido executar build completo de Tailwind na Categoria A ou pipelines de deploy na Categoria B. `--skip-css` dispensa Tailwind e CSS derivado; não dispensa compilação dos dados, sincronização ou migrations necessárias. A via cirúrgica só atende mudanças de Core/banco: recursos próprios do projeto exigem seu pipeline apropriado. Execute um comando por vez, em foreground, com logs e verificação do resultado. A flag não autoriza produção, não muda o destino e não elimina Workspace Trust ou locks. A meta de <45 segundos precisa de medição real por ambiente; não é garantia universal.
 
@@ -60,7 +60,8 @@ Proibido executar build completo de Tailwind na Categoria A ou pipelines de depl
 ### 2. Proibição Estrita de Cópia Manual para Testes
 - **NUNCA** copie arquivos manualmente (`cp`, `copy`, `Copy-Item`) para pastas de teste ou espelhos (`dev-environment/data/sites/`).
 - Use exclusivamente a esteira oficial:
-  * Sistema: `./c2f manager:update-all`
+  * Sistema: `./c2f manager:update-all --target=<projectID>`
+  * Na versão do Core com a REQ-314, confirme as opções em `--help`. Use `--target=<projectID>` para selecionar um destino de `environment.json` e `--transport=auto|ssh|docker|api` para escolher o canal. Ordem em `auto`: SSH configurado (HestiaCP / VM / WSL) → Docker legado/opcional (configurado e com `conn2flow-app` ativo) → API remota com URL e token (`/_api/system/update`) → build local se alvo e transporte forem implícitos (`--build-only` pede essa etapa diretamente). Um alvo ou transporte explícito indisponível retorna erro. Em versões anteriores, confira a sintaxe disponível, como `./c2f manager:update-all --skip-css` na Categoria A. Use `--build-only` também para solicitar explicitamente apenas o build local de assets, recursos e Tailwind.
   * Projeto: `./c2f project:deploy <id>`
 
 ### 3. Padrão Canônico de Recursos e Variáveis
@@ -128,7 +129,7 @@ Nota de autoria: na via cirúrgica Core/banco, --core-resources preserva o dono 
 
 ## REQ-077 — Pipeline, worktrees e preservação (DEC-136)
 
-- Na rotina de alterações exclusivamente de projeto, use `./c2f project:deploy <id>`. Nessa rotina, `project:update-all` é proibido. Para sincronizar e validar alterações do Core no Lab de um projeto (`local: true`), use `./c2f project:update-all <id>` tanto em lote misto quanto em lote só de Core. Para atualizar o sistema/manager isolado, use `./c2f manager:update-all`. Na Categoria A, acrescente `--skip-css` aos comandos update-all.
+- Na rotina de alterações exclusivamente de projeto, use `./c2f project:deploy <id>`. Nessa rotina, `project:update-all` é proibido. Para sincronizar e validar alterações do Core no Lab de um projeto (`local: true`), use `./c2f project:update-all <id>` tanto em lote misto quanto em lote só de Core. Para atualizar o sistema/manager isolado, use `./c2f manager:update-all --target=<projectID>`. Na Categoria A, acrescente `--skip-css` aos comandos update-all. Siga a ordem e as flags de transporte da REQ-314 na seção 2. Solicite apenas compilação local com `--build-only`.
 - Antes de deploy, confira `git branch --show-current` e `git status --short` na origem; não publique trabalho alheio/inacabado. Confira o destino e sua autorização. Categoria B (skills/documentação/testes/memória): somente checks locais, sem deploy. Execução sequencial, foreground, logs e locks continuam obrigatórios.
 - Deploy HTTP-only (`local: false`, sem SSH): **nunca** rode `c2f css:rebuild --project=<id>` nem `c2f assets:publish --project=<id>` contra o destino remoto; compile/minifique localmente se necessário, execute `./c2f project:deploy <id>` e confira `installation.dist` no retorno da API (`REQ-306`).
 - `dist/.manifest.json`: `HTTP 404` = fallback ativo para `arquivo-estatico` sobre `gestor/` (arquivos novos servidos diretamente — **não é bloqueio**); `HTTP 200` = entrega via `dist/` ativa (confira hash/versão do asset alterado). Detalhes em `c2f-project-pipeline-and-tasks`.

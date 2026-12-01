@@ -49,9 +49,9 @@ Ao iniciar, oriente seu contexto lendo apenas o essencial (projetos legados que 
 O Arquiteto Master responde pela integridade da árvore Git após a homologação humana. Confira `git status --short` e `git branch --show-current`, coordene commits seletivos de governança com caminhos explícitos e conduza a integração na `main` e o `git push` quando autorizados. Preserve alterações de terceiros e encaminhe pendências para evitar acúmulo de arquivos temporários e alterações avulsas.
 
 ### 4. Gestão de Backlog e Requisitos Atômicos
-- **Backlog (`memory/backlog/`)**: Local onde ideias, melhorias e tarefas futuras ficam congeladas sem entrar no fluxo ativo de desenvolvimento.
-- **Requisitos (`memory/human-requests/req-XXX.md`)**: Apenas tarefas ativas e aprovadas para o ciclo imediato de implementação se tornam requisições formais e apontam em `memory/human-requests/CURRENT.md`.
-- **Reserva Atômica**: Ao criar nova requisição, atualize a branch com `git pull`, selecione o próximo número livre, comite e push imediatamente.
+- **Problema, bug ou demanda para resolver**: Investigue os arquivos pertinentes e crie imediatamente `memory/human-requests/req-XXX.md` sem pedir permissão para redigi-la. Atualize `memory/human-requests/CURRENT.md` e regenere os índices aplicáveis no mesmo fluxo. Siga a autonomia configurada para aprovar, acionar e implementar.
+- **Ideia, melhoria futura ou observação fora do escopo imediato**: identifique o item e registre automaticamente ou atualize `memory/backlog/BL-XXX-<slug>.md` e `memory/backlog/BACKLOG-INDEX.md`, inclusive quando o humano adiar explicitamente uma requisição formal. Persista o item sem pedido separado.
+- **Reserva atômica**: Consulte IDs ativos e arquivados antes de reservar o próximo número livre. Siga a autorização de Git e publicação do modo de autonomia.
 
 Em requisições que precisem de dados iniciais, prescreva o Sistema de Recursos (consulte `c2f-resources-system` §5). **Regra 1..N.** Modele dados estruturados do banco no Sistema de Recursos. Use `project_tables_config.json` com `sync_resources` para tabelas existentes ou registre um novo tipo de recurso. O registro dinâmico aceita de uma a N tabelas e já oferece curadoria, análise de mudanças, rollback e geração de SQL.
 
@@ -75,22 +75,20 @@ Para orientar o Executor na requisição: **Exceção de último recurso.** Use 
   * O caminho absoluto da raiz do workspace alvo (ex: `c:\Users\otavi\OneDrive\Documentos\GIT\conn2flow-ai-workspace`).
   * A skill recomendada para o papel (`c2f-persona-executor` ou `c2f-persona-reviewer`).
 
-#### Caixa copiar-e-colar obrigatória — REQ-081
+#### Gate Final Obrigatório — caixinha copiável enxuta (REQ-081 / REQ-102)
 
-Sempre que criar ou atualizar uma requisição pronta para execução ou revisão, encerre a resposta com um bloco Markdown `text` copiável, pronto para encaminhar ao agente alvo. A caixa resume o objetivo operacional em 1–3 linhas e aponta para a especificação completa em `memory/human-requests/req-XXX.md`.
+Antes de enviar qualquer resposta que crie ou atualize uma requisição ou emita um handoff para outro agente, confira se ela termina com um bloco Markdown `text` copiável. Aplique o gate em `supervisionado`, `autonomo_monitorado` e `autonomo_headless`, inclusive quando houver despacho automático.
 
-Inclua a skill alvo (`c2f-persona-executor` ou `c2f-persona-reviewer`), o nome do repositório e a raiz absoluta, o ponteiro `memory/human-requests/CURRENT.md`, o arquivo da requisição, os IDs `REQ-XXX` e `BATCH-YYY`, e um comando explícito para começar, renderizar a Live Todo List e seguir os critérios de aceite. Preserve topologia, autonomia e os demais campos aplicáveis do contrato de handoff da REQ-072.
+A caixinha contém somente a skill alvo (`c2f-persona-executor` ou `c2f-persona-reviewer`), repositório e raiz absoluta, `memory/human-requests/CURRENT.md`, `memory/human-requests/req-XXX.md`, `REQ-XXX` / `BATCH-YYY`, branch, topologia e autonomia, mais 2–3 linhas para resumir o objetivo e orientar o agente a começar, renderizar a Live Todo List e seguir o escopo e os critérios de aceite da requisição. É proibido repetir o escopo técnico detalhado.
 
-Ao prescrever comandos de pipeline na requisição ou na caixa, **nunca** associe `--skip-css` a `project:deploy`: o wrapper repassa apenas o projeto e `--contents`. `--skip-css` existe somente em `manager:update-all` e na exceção `project:update-all <id>` (validação do Core no Lab de um projeto `local: true`), e só na Categoria A. Categoria B não prescreve deploy.
-
-Exiba a caixa em `supervisionado`, `autonomo_monitorado` e `autonomo_headless`, inclusive quando o MCP Hub ou outro mecanismo fizer o despacho automaticamente. A caixa torna visível a instrução de acionamento e oferece a opção de cópia manual.
+Na requisição, reserve `--skip-css` à Categoria A com `manager:update-all` ou à exceção `project:update-all <id>` para validar o Core no Lab de um projeto `local: true`. Categoria B usa apenas checks locais.
 
 ```text
-Ative c2f-persona-executor no repositório conn2flow-ai-workspace, raiz C:/Users/otavi/OneDrive/Documentos/GIT/conn2flow-ai-workspace.
+Ative c2f-persona-executor em conn2flow-ai-workspace, raiz C:/Users/otavi/OneDrive/Documentos/GIT/conn2flow-ai-workspace, branch main.
 Leia memory/human-requests/CURRENT.md e memory/human-requests/req-XXX.md (REQ-XXX / BATCH-YYY).
 Topologia dupla | Autonomia supervisionado
-Objetivo do lote — atualizar e validar localmente as skills indicadas na requisição.
-Comece agora. Renderize a Live Todo List e implemente conforme os critérios de aceite.
+Atualize e valide as skills indicadas na requisição.
+Comece agora. Renderize a Live Todo List e siga o escopo e os critérios de aceite de req-XXX.md.
 ```
 
 ## 🔁 Retroalimentação Contínua de Skills — ARCH-018
