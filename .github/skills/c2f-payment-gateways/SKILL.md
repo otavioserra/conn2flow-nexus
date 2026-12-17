@@ -50,33 +50,7 @@ $gateway->criarCobranca($preco);
 
 O acesso público a um pedido (ex: página de confirmação, link por e-mail) é protegido por HMAC com salt único por pedido.
 
-### 2.1 Geração do Token
-
-```php
-// Gerar salt único por pedido
-$salt = bin2hex(random_bytes(16));
-banco_update_campo('salt', $salt);
-banco_update_executar('orders', "WHERE numero = '$numero_pedido'");
-
-// Gerar token HMAC para URL pública
-$token = hash_hmac('sha256', $numero_pedido . '|' . $salt, OPENSSL_PASSWORD);
-$url_publica = "/pedido/$numero_pedido?token=$token";
-```
-
-### 2.2 Validação do Token
-
-```php
-function validar_token_pedido($numero, $token_recebido) {
-    $pedido = banco_select_registro('orders', "WHERE numero = '$numero'");
-    $token_esperado = hash_hmac('sha256', $numero . '|' . $pedido['salt'], OPENSSL_PASSWORD);
-    return hash_equals($token_esperado, $token_recebido);
-}
-```
-
-> [!IMPORTANT]
-> O **salt** é o único segredo armazenado no banco. A constante `OPENSSL_PASSWORD` é a chave HMAC do ambiente e NUNCA deve ser exposta ao frontend. Use `hash_equals()` para comparação timing-safe.
-
----
+Use salt aleatório por pedido, chave HMAC do ambiente e `hash_equals()`; nunca exponha a chave. Leia antes de implementar tokens públicos de pedidos: [subskills/order-token-hmac.md](subskills/order-token-hmac.md).
 
 ## 3. Prova de Posse em Verificações de Estado
 
@@ -181,33 +155,7 @@ O roteiro completo (rota, cabeçalhos, manifest, cálculo do HMAC, `curl` de env
 
 SDKs de terceiros pesados (Stripe.js ~40 KB, PayPal SDK ~200 KB) **só devem ser carregados** quando o pedido selecionar aquele método de pagamento.
 
-### 6.1 Carregamento Sob Demanda
-
-```javascript
-// ✅ CORRETO — carregar SDK apenas quando necessário
-function carregarGatewaySDK(gateway) {
-    if (gateway === 'stripe' && !window.Stripe) {
-        return carregarScript('https://js.stripe.com/v3/');
-    }
-    if (gateway === 'paypal' && !window.paypal) {
-        return carregarScript(`https://www.paypal.com/sdk/js?client-id=${clientId}`);
-    }
-    return Promise.resolve();
-}
-
-// Ao selecionar método de pagamento
-seletorGateway.addEventListener('change', async (e) => {
-    await carregarGatewaySDK(e.target.value);
-    inicializarFormularioPagamento(e.target.value);
-});
-```
-
-### 6.2 Auditoria de Tráfego de Rede
-
-- Em testes E2E (Playwright), interceptar requisições de rede via `page.on('request')` para certificar que SDKs de gateways **não selecionados** não estão sendo carregados.
-- Classes CSS dos containers de gateway não selecionado devem receber `hidden` para evitar renderização do iframe.
-
----
+Carregue só o SDK selecionado; confira requisições de rede e oculte containers não selecionados. Leia antes de integrar SDK ou validar E2E: [subskills/sdk-loading.md](subskills/sdk-loading.md).
 
 ## 7. Gateway Padrão (Fallback Seguro)
 
@@ -246,3 +194,18 @@ A estratégia de testes de checkout é baseada em **dublês/mocks** das funçõe
 
 > [!CAUTION]
 > Em ambientes de produção, **sempre valide a assinatura do webhook** (`Stripe-Signature` header). Testes com `curl` direto devem ser restritos a ambientes de desenvolvimento/staging.
+
+## 9. Prova comportamental e revisão financeira (FEAT-020)
+
+Teste financeiro executa a função ou rota com entradas simuladas e afirma valores, estado final e efeitos colaterais. Busca de trechos no código-fonte (`strpos`, `substr_count`) não é cobertura. Use dublês do SDK; nada de cobrança, estorno ou webhook em conta real.
+
+| Caso | Entrada simulada | Afirmar |
+| --- | --- | --- |
+| Repetição de webhook | mesmo `gateway_event_id` entregue duas vezes, inclusive fora de ordem | um único efeito: um registro, uma mudança de estado, uma notificação |
+| Isolamento por instalação | duas instalações com mesma referência, valor, moeda e conta sandbox | chaves de idempotência distintas entre instalações e iguais na repetição da mesma instalação; a chave inclui a instalação canônica e a conta/gateway (FB-018, conn2flow-site BATCH-199 Rodada 3) |
+| Renovação × upgrade | evento de renovação da assinatura do plano X | plano continua X e só o período avança; troca de plano só por evento explícito de upgrade/downgrade |
+| Cancelamento | cancelar local e remotamente; webhook tardio depois | estado `cancelled` mantido; o webhook tardio não reativa nem cobra |
+| Cupom: consumo e estorno | cupom aplicado e pago; cupom cancelado antes do pagamento; estorno | uso contado uma vez, só no pagamento confirmado; cupom cancelado ou expirado não dá desconto; estorno trata o uso conforme a regra da requisição |
+| Moeda e arredondamento | BRL com meio centavo, JPY sem casas decimais, desconto percentual em vários itens | menor unidade correta por moeda, regra de arredondamento declarada e total igual ao valor enviado ao gateway |
+
+Lote que toca dinheiro só é commitado após a revisão financeira independente de `review-current-batch`, feita por outro agente ou pelo humano.
